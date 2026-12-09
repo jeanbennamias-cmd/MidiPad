@@ -42,7 +42,7 @@ canvas{background:#2a2a30;border-radius:8px;max-width:100%}
 </style></head><body>
 <div id="bar"><span id="st"></span><div id="tabs"></div>
 <button class="eo" id="ak">+ Knob</button><button class="eo" id="as">+ Slider</button>
-<button class="eo" id="asw">+ Switch</button><button class="eo" id="apd">+ Pad</button><button class="eo" id="axy">+ XY</button><button class="eo" id="aen">+ Enveloppe</button><button class="eo" id="agp">+ Groupe</button><button class="eo" id="pre">Presets</button><button class="eo" id="bgb">Fond</button><button class="eo" id="tpl">Templates</button><button class="eo" id="ap">+ Page</button><button class="eo" id="dp">🗑 Page</button><button class="eo" id="srv">Serveur</button>
+<button class="eo" id="asw">+ Switch</button><button class="eo" id="apd">+ Pad</button><button class="eo" id="axy">+ XY</button><button class="eo" id="aen">+ Enveloppe</button><button class="eo" id="agp">+ Groupe</button><button class="eo" id="lrn">Apprendre défauts</button><button class="eo" id="pre">Presets</button><button class="eo" id="bgb">Fond</button><button class="eo" id="tpl">Templates</button><button class="eo" id="ap">+ Page</button><button class="eo" id="dp">🗑 Page</button><button class="eo" id="srv">Serveur</button>
 <button id="fr" title="Tout cadrer">⤢</button><button id="zo">−</button><button id="zi">＋</button><button id="ed">✏️ Éditer</button><button id="fs">⛶</button></div>
 <div id="stage"></div><div id="ins" hidden></div><div id="tp" hidden></div>
 <script>
@@ -123,7 +123,7 @@ function insp(){const i=$('#ins'),g=sel&&sel.t=='g',p=sel&&sel.t=='p';if(!edit||
  i.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{sel.c=b.dataset.c;save();render()});
  if(g)$('#sp').onclick=savep;else $('#dup').onclick=()=>add(0,sel);
  $('#del').onclick=()=>{if(g)pg().w.forEach(c=>{if(c.g==sel.id){delete c.g;c.x+=sel.x;c.y+=sel.y}});pg().w=pg().w.filter(w=>w!==sel);sel=null;save();render()}}
-function render(){document.body.className=edit?'edit':'';$('#ed').className=edit?'on':'';
+function render(){document.body.className=edit?'edit':'';$('#ed').className=edit?'on':'';$('#lrn').className='eo'+(learn?' on':'');
  const t=$('#tabs');t.innerHTML='';
  S.p.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p.n;b.className=i==S.c?'on':'';
   b.onclick=()=>{if(edit&&i==S.c){const n=prompt('Nom de la page',p.n);if(n)p.n=n}else{S.c=i;sel=null}save();render()};t.append(b)});
@@ -148,7 +148,7 @@ function pmove(m){if(!PT.has(m.pointerId))return;const o=PT.get(m.pointerId),p=p
  else if(PT.size==2){const[a,b]=[...PT.values()],d=Math.hypot(a.x-b.x,a.y-b.y);if(lastD)zoom(d/lastD,(a.x+b.x)/2,(a.y+b.y)/2);lastD=d}}
 function pend(m){PT.delete(m.pointerId);lastD=0;save()}
 $('#stage').onpointerdown=pan;$('#stage').onpointermove=pmove;$('#stage').onpointerup=$('#stage').onpointercancel=pend;
-$('#ed').onclick=()=>{edit=!edit;sel=null;render()};
+$('#ed').onclick=()=>{edit=!edit;if(!edit)learn=false;sel=null;render()};$('#lrn').onclick=()=>{learn=!learn;if(!learn)save();render()};
 $('#ak').onclick=()=>add('k');$('#as').onclick=()=>add('s');$('#asw').onclick=()=>add('b');$('#apd').onclick=()=>add('p');$('#axy').onclick=()=>add('x');$('#aen').onclick=()=>add('e');$('#fr').onclick=frame;$('#zo').onclick=()=>{zoom(1/1.25);save()};$('#zi').onclick=()=>{zoom(1.25);save()};$('#agp').onclick=()=>add('g');$('#pre').onclick=presets;$('#bgb').onclick=bgp;
 $('#ap').onclick=()=>{S.p.push({n:'Page '+(S.p.length+1),w:[]});S.c=S.p.length-1;save();render()};
 $('#dp').onclick=()=>{if(S.p.length>1&&confirm('Supprimer cette page ?')){S.p.splice(S.c,1);S.c=0;save();render()}};
@@ -181,11 +181,13 @@ function tick(){RUN.forEach((t0,w)=>{let ph=(performance.now()-t0)/(w.dur*1000),
  if(RUN.size)requestAnimationFrame(tick);else tk=0}
 function tgl(w,e){if(RUN.has(w))RUN.delete(w);else{RUN.set(w,performance.now());if(!tk){tk=1;requestAnimationFrame(tick)}}
  e.querySelector('.pb').textContent=RUN.has(w)?'■':'▶';if(!RUN.has(w))dr(w,e,null)}
+let learn=false,lt;
 function onMidi(st,a,b){const t=st&240,ch=st&15;if(t!=176&&t!=144&&t!=128)return;const v=t==128?0:b;
  S.p.forEach(p=>p.w.forEach(w=>{if(w.ch!=ch||w.t=='g'||w.t=='e')return;
   const hit=t==176?(w.t!='p'&&w.cc==a?1:w.t=='x'&&w.cc2==a?2:0):(w.t=='p'&&w.cc==a?1:0);
   if(!hit||(TOUCH.has(w)&&performance.now()-TOUCH.get(w)<400))return;
   if(hit==2)w.v2=v;else w.v=(w.t=='b'||w.t=='p')?(v>0?127:0):v;
+  if(learn&&t==176&&(w.t=='k'||w.t=='s'||w.t=='x')){if(hit==2)w.df2=v;else w.df=v;clearTimeout(lt);lt=setTimeout(save,500)}
   const e=EL.get(w);if(e&&e.isConnected)upd(w,e)}))}
 const T=()=>{try{return JSON.parse(localStorage.t)||{}}catch(e){return{}}};
 function tpl(){const p=$('#tp'),t=T(),ks=Object.keys(t);p.hidden=false;
