@@ -86,6 +86,8 @@ function adopt(w){if(w.t=='g')return;const all=pg().w,ag=w.g&&all.find(g=>g.id==
 function down(ev,w,e){ev.stopPropagation();ev.preventDefault();if(ev.target.classList.contains('ft')){tog(w);return}if(!edit&&ev.target.classList.contains('pb')){tgl(w,e);return}e.setPointerCapture(ev.pointerId);
  const x0=ev.clientX,y0=ev.clientY,o={...w},rz=ev.target.classList.contains('rz'),s=e.querySelector('.s');let moved=0;const kids=w.t=='g'?pg().w.filter(c=>c.g==w.id).map(c=>[c,{...c}]):[];if(!edit&&w.t=='b'){w.v=w.v>0?0:127;send(w);upd(w,e);save();return}
  if(!edit&&w.t=='g')return;
+ if(!edit&&(w.t=='k'||w.t=='s'||w.t=='x')){const n=performance.now(),l=LT.get(w);if(l&&n-l<400){LT.delete(w);rst(w,e);return}
+  const up=u=>{e.removeEventListener('pointerup',up);if(Math.hypot(u.clientX-x0,u.clientY-y0)<8)LT.set(w,performance.now())};e.addEventListener('pointerup',up)}
  if(!edit&&w.t=='x'){const xy=e.querySelector('.xy'),mv=m=>{const q=xy.getBoundingClientRect(),a=Math.min(127,Math.max(0,(m.clientX-q.left)/q.width*127)),b=Math.min(127,Math.max(0,(q.bottom-m.clientY)/q.height*127));
   if(R(a)!=R(w.v))send({cc:w.cc,ch:w.ch,v:a});if(R(b)!=R(w.v2||0))send({cc:w.cc2,ch:w.ch,v:b});TOUCH.set(w,performance.now());w.v=a;w.v2=b;upd(w,e)};
   e.onpointermove=mv;e.onpointerup=()=>{e.onpointermove=null;save()};mv(ev);return}
@@ -107,14 +109,16 @@ if(!edit&&w.t=='p'){const on=()=>{w.v=127;raw(0x90|w.ch,w.cc,127);upd(w,e)},off=
 const nx=()=>Math.max(19,...S.p.flatMap(p=>p.w).filter(w=>w.t!='p'&&w.t!='g').flatMap(w=>[w.cc,w.cc2||0]))+1;
 function add(t,src){const all=S.p.flatMap(p=>p.w),n=pg().w.length,cc=src&&src.t=='p'?Math.min(127,src.cc+1):t=='p'?Math.min(127,36+all.filter(w=>w.t=='p').length):nx();
  const nm={k:'Knob ',b:'Switch ',p:'Pad ',s:'Slider ',g:'Groupe ',x:'XY ',e:'Env. '}[t],z={k:[120,150],b:[100,100],p:[100,100],s:[80,240],g:[320,240],x:[200,200],e:[300,200]}[t]||[];
- const w=src?{...src,v:0,v2:0,...(src.pts?{pts:[...src.pts]}:{}),...(src.t=='x'?{cc2:cc+1}:{}),x:src.x+20,y:src.y+20,cc,n:src.n+' copie'}:{t,n:nm+(all.length+1),cc,ch:0,x:Math.round((20+(n%10)*30-(pg().px||0))/(pg().z||1)),y:Math.round((20+(n%10)*30-(pg().py||0))/(pg().z||1)),w:z[0],h:z[1],v:0,c:cols[0],...(t=='g'?{id:''+Date.now(),o:true,cc:0}:{}),...(t=='x'?{cc2:cc+1,v2:0}:{}),...(t=='e'?{pts:Array.from({length:64},(_,i)=>Math.round(127*Math.exp(-i/14))),dur:2,lp:false}:{})};
+ const w=src?{...src,v:0,v2:0,...(src.pts?{pts:[...src.pts]}:{}),...(src.t=='x'?{cc2:cc+1}:{}),x:src.x+20,y:src.y+20,cc,n:src.n+' copie'}:{t,n:nm+(all.length+1),cc,ch:0,x:Math.round((20+(n%10)*30-(pg().px||0))/(pg().z||1)),y:Math.round((20+(n%10)*30-(pg().py||0))/(pg().z||1)),w:z[0],h:z[1],v:0,c:cols[0],...(t=='g'?{id:''+Date.now(),o:true,cc:0}:{}),...(t=='x'?{cc2:cc+1,v:64,v2:64,df:64,df2:64}:{}),...(t=='e'?{pts:Array.from({length:64},(_,i)=>Math.round(127*Math.exp(-i/14))),dur:2,lp:false}:{})};
  pg().w.push(w);sel=w;save();render()}
 function insp(){const i=$('#ins'),g=sel&&sel.t=='g',p=sel&&sel.t=='p';if(!edit||!sel||!pg().w.includes(sel)){i.hidden=true;return}
- i.hidden=false;i.innerHTML=`<input id=a value="${esc(sel.n)}" placeholder=Nom>`+(g?'':` ${p?'Note':sel.t=='x'?'CC X':'CC'} <input id=b type=number min=0 max=127 value=${sel.cc}> Canal <input id=d type=number min=1 max=16 value=${sel.ch+1}>${sel.t=='x'?` CC Y <input id=y2 type=number min=0 max=127 value=${sel.cc2}>`:''}`)+(sel.t=='e'?`<label>Durée(s) <input id=du type=number step=0.1 min=0.1 value=${sel.dur}></label><label><input id=lp type=checkbox ${sel.lp?'checked':''}> Boucle</label>`:'')+(p?`<label><input id=h type=checkbox ${sel.hd?'checked':''}> Hold</label>`:'')+cols.map(c=>`<button class=sw style="background:${c}" data-c=${c}></button>`).join('')+(g?'<button id=sp>Sauver en preset</button>':'<button id=dup>Dupliquer</button>')+'<button id=del>Supprimer</button>';
+ i.hidden=false;i.innerHTML=`<input id=a value="${esc(sel.n)}" placeholder=Nom>`+(g?'':` ${p?'Note':sel.t=='x'?'CC X':'CC'} <input id=b type=number min=0 max=127 value=${sel.cc}> Canal <input id=d type=number min=1 max=16 value=${sel.ch+1}>${sel.t=='x'?` CC Y <input id=y2 type=number min=0 max=127 value=${sel.cc2}>`:''}${sel.t=='k'||sel.t=='s'||sel.t=='x'?` Défaut <input id=df type=number min=0 max=127 value=${sel.df??(sel.t=='x'?64:0)}>`:''}${sel.t=='x'?` Défaut Y <input id=df2 type=number min=0 max=127 value=${sel.df2??64}>`:''}`)+(sel.t=='e'?`<label>Durée(s) <input id=du type=number step=0.1 min=0.1 value=${sel.dur}></label><label><input id=lp type=checkbox ${sel.lp?'checked':''}> Boucle</label>`:'')+(p?`<label><input id=h type=checkbox ${sel.hd?'checked':''}> Hold</label>`:'')+cols.map(c=>`<button class=sw style="background:${c}" data-c=${c}></button>`).join('')+(g?'<button id=sp>Sauver en preset</button>':'<button id=dup>Dupliquer</button>')+'<button id=del>Supprimer</button>';
  $('#a').oninput=e=>{sel.n=e.target.value;$('.sel .n').textContent=sel.n;save()};
  if(!g){$('#b').oninput=e=>{sel.cc=Math.min(127,Math.max(0,+e.target.value||0));save()};$('#d').oninput=e=>{sel.ch=Math.min(16,Math.max(1,+e.target.value||1))-1;save()}}
  if(p)$('#h').onchange=e=>{sel.hd=e.target.checked;sel.v=0;save()};
  if(sel.t=='x')$('#y2').oninput=e=>{sel.cc2=Math.min(127,Math.max(0,+e.target.value||0));save()};
+ if($('#df'))$('#df').oninput=e=>{sel.df=Math.min(127,Math.max(0,+e.target.value||0));save()};
+ if($('#df2'))$('#df2').oninput=e=>{sel.df2=Math.min(127,Math.max(0,+e.target.value||0));save()};
  if(sel&&sel.t=='e'){$('#du').oninput=e=>{sel.dur=Math.max(.1,+e.target.value||2);save()};$('#lp').onchange=e=>{sel.lp=e.target.checked;save()}}
  i.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{sel.c=b.dataset.c;save();render()});
  if(g)$('#sp').onclick=savep;else $('#dup').onclick=()=>add(0,sel);
@@ -165,7 +169,8 @@ function pick(all){const i=document.createElement('input');i.type='file';i.accep
  i.onchange=()=>{const f=i.files[0];if(!f)return;const im=new Image();im.onload=()=>{const k=Math.min(1,1600/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   const d=c.toDataURL('image/jpeg',.7);if(all)S.bg=d;else pg().bg=d;done()};im.src=URL.createObjectURL(f)};i.click()}
 function bgp(){panel([['Image de fond'],['🖼 Pour cette page',()=>pick(0)],['🖼 Pour toutes les pages',()=>pick(1)],['Retirer (cette page)',()=>{delete pg().bg;done()}],['Retirer (toutes les pages)',()=>{delete S.bg;done()}],['Fermer',()=>$('#tp').hidden=true]])}
-const RUN=new Map(),EL=new WeakMap();let tk=0;
+const RUN=new Map(),EL=new WeakMap(),LT=new Map();let tk=0;
+function rst(w,e){w.v=w.df??(w.t=='x'?64:0);if(w.t=='x'){w.v2=w.df2??64;send({cc:w.cc2,ch:w.ch,v:w.v2})}send(w);upd(w,e);save()}
 function dr(w,e,ph){const cv=e.querySelector('canvas');if(!cv)return;const x=cv.getContext('2d'),W=cv.width,K=cv.height,P=w.pts;x.clearRect(0,0,W,K);x.beginPath();
  P.forEach((v,i)=>{const X=i/(P.length-1)*W,Y=K-v/127*K;i?x.lineTo(X,Y):x.moveTo(X,Y)});x.strokeStyle=w.c;x.lineWidth=3;x.stroke();
  if(ph!=null){x.fillStyle='#fff';x.fillRect(ph*W-1,0,2,K)}}
