@@ -33,6 +33,7 @@ button.on{background:#e8a33d;color:#111;border-color:#e8a33d}
 .g{display:block;padding:0;background:#16161a;border-style:dashed}
 .gh{height:44px;display:flex;align-items:center;gap:6px;padding:0 6px}.gh .n{font-size:15px}
 .ft{font-size:22px;padding:6px 12px}.rz{z-index:5}input[type=checkbox]{width:22px;height:22px}
+#tabs,#tabs *{touch-action:pan-x}.edit #tabs{flex:1 0 100%;order:2}
 .sw{width:34px;height:34px;padding:0;border-radius:50%}
 </style></head><body>
 <div id="bar"><span id="st"></span><div id="tabs"></div>
@@ -89,7 +90,7 @@ function down(ev,w,e){ev.stopPropagation();ev.preventDefault();if(ev.target.clas
 const nx=()=>Math.max(19,...S.p.flatMap(p=>p.w).filter(w=>w.t!='p'&&w.t!='g').map(w=>w.cc))+1;
 function add(t,src){const all=S.p.flatMap(p=>p.w),n=pg().w.length,cc=src&&src.t=='p'?Math.min(127,src.cc+1):t=='p'?Math.min(127,36+all.filter(w=>w.t=='p').length):nx();
  const nm={k:'Knob ',b:'Switch ',p:'Pad ',s:'Slider ',g:'Groupe '}[t],z={k:[120,150],b:[100,100],p:[100,100],s:[80,240],g:[320,240]}[t]||[];
- const w=src?{...src,v:0,x:src.x+20,y:src.y+20,cc,n:src.n+' copie'}:{t,n:nm+(all.length+1),cc,ch:0,x:20+(n%10)*30,y:20+(n%10)*30,w:z[0],h:z[1],v:0,c:cols[0],...(t=='g'?{id:''+Date.now(),o:true,cc:0}:{})};
+ const w=src?{...src,v:0,x:src.x+20,y:src.y+20,cc,n:src.n+' copie'}:{t,n:nm+(all.length+1),cc,ch:0,x:20+(n%10)*30-(pg().px||0),y:20+(n%10)*30-(pg().py||0),w:z[0],h:z[1],v:0,c:cols[0],...(t=='g'?{id:''+Date.now(),o:true,cc:0}:{})};
  pg().w.push(w);sel=w;save();render()}
 function insp(){const i=$('#ins'),g=sel&&sel.t=='g',p=sel&&sel.t=='p';if(!edit||!sel||!pg().w.includes(sel)){i.hidden=true;return}
  i.hidden=false;i.innerHTML=`<input id=a value="${esc(sel.n)}" placeholder=Nom>`+(g?'':` ${p?'Note':'CC'} <input id=b type=number min=0 max=127 value=${sel.cc}> Canal <input id=d type=number min=1 max=16 value=${sel.ch+1}>`)+(p?`<label><input id=h type=checkbox ${sel.hd?'checked':''}> Hold</label>`:'')+cols.map(c=>`<button class=sw style="background:${c}" data-c=${c}></button>`).join('')+(g?'<button id=sp>Sauver en preset</button>':'<button id=dup>Dupliquer</button>')+'<button id=del>Supprimer</button>';
@@ -103,7 +104,15 @@ function render(){document.body.className=edit?'edit':'';$('#ed').className=edit
  const t=$('#tabs');t.innerHTML='';
  S.p.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p.n;b.className=i==S.c?'on':'';
   b.onclick=()=>{if(edit&&i==S.c){const n=prompt('Nom de la page',p.n);if(n)p.n=n}else{S.c=i;sel=null}save();render()};t.append(b)});
- const st=$('#stage'),bg=pg().bg||S.bg;st.style.cssText=bg?`background:#111 url(${bg}) center/cover`:'';st.innerHTML='';pg().w.forEach(w=>{if(!w.g)st.append(mk(w))});insp()}
+ const st=$('#stage'),bg=pg().bg||S.bg;st.style.cssText=bg?`background:#111 url(${bg}) center/cover`:'';st.innerHTML='<div id=world style="position:absolute;left:0;top:0"></div>';const wd=$('#world');wd.style.transform=`translate(${pg().px||0}px,${pg().py||0}px)`;pg().w.forEach(w=>{if(!w.g)wd.append(mk(w))});
+ const at=t.children[S.c];if(at)at.scrollIntoView({inline:'center',block:'nearest'});insp()}
+function pan(ev){const st=$('#stage'),p=pg();if(ev.target!==st&&ev.target!==$('#world'))return;ev.preventDefault();st.setPointerCapture(ev.pointerId);
+ const x0=ev.clientX,y0=ev.clientY,px=p.px||0,py=p.py||0;
+ st.onpointermove=m=>{const t=p.w.filter(w=>!w.g),mx=Math.max(0,...t.map(w=>w.x+w.w))+40,my=Math.max(0,...t.map(w=>w.y+H(w)))+40;
+  p.px=Math.min(0,Math.max(Math.min(0,st.clientWidth-mx),px+m.clientX-x0));p.py=Math.min(0,Math.max(Math.min(0,st.clientHeight-my),py+m.clientY-y0));
+  $('#world').style.transform=`translate(${p.px}px,${p.py}px)`};
+ st.onpointerup=()=>{st.onpointermove=null;save()}}
+$('#stage').onpointerdown=pan;
 $('#ed').onclick=()=>{edit=!edit;sel=null;render()};
 $('#ak').onclick=()=>add('k');$('#as').onclick=()=>add('s');$('#asw').onclick=()=>add('b');$('#apd').onclick=()=>add('p');$('#agp').onclick=()=>add('g');$('#pre').onclick=presets;$('#bgb').onclick=bgp;
 $('#ap').onclick=()=>{S.p.push({n:'Page '+(S.p.length+1),w:[]});S.c=S.p.length-1;save();render()};
@@ -114,7 +123,7 @@ function panel(L){const p=$('#tp');p.hidden=false;p.innerHTML='<div></div>';L.fo
 const gp=()=>{try{return JSON.parse(localStorage.gp)||{}}catch(e){return{}}};
 const MASTER={g:{t:'g',n:'Master',w:430,h:304,o:true,c:cols[0]},k:[{t:'s',n:'Volume',x:10,y:54,w:80,h:240},{t:'k',n:'Knob 1',x:100,y:54,w:100,h:140},{t:'k',n:'Knob 2',x:210,y:54,w:100,h:140},{t:'k',n:'Knob 3',x:320,y:54,w:100,h:140}]};
 function put(P){let cc=nx();const id=''+Date.now(),n=pg().w.length%10*30+20;
- pg().w.push({...P.g,id,x:n,y:n,cc:0,ch:0,v:0},...P.k.map(k=>({ch:0,v:0,c:cols[1],...k,cc:k.t=='p'?k.cc:cc++,g:id})));save();render()}
+ pg().w.push({...P.g,id,x:n-(pg().px||0),y:n-(pg().py||0),cc:0,ch:0,v:0},...P.k.map(k=>({ch:0,v:0,c:cols[1],...k,cc:k.t=='p'?k.cc:cc++,g:id})));save();render()}
 function presets(){const G=gp(),L=[['Presets de groupes'],['➕ Master (1 slider + 3 knobs)',()=>{put(MASTER);$('#tp').hidden=true}]];
  Object.keys(G).forEach(n=>L.push(['➕ '+n,()=>{put(G[n]);$('#tp').hidden=true}],['🗑 '+n,()=>{if(confirm('Supprimer ?')){delete G[n];localStorage.gp=JSON.stringify(G);presets()}}]));
  L.push(['Fermer',()=>$('#tp').hidden=true]);panel(L)}
