@@ -1,0 +1,93 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<meta name="theme-color" content="#111"><link rel="manifest" href="/manifest.json"><title>MIDI Pad</title>
+<style>
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;touch-action:none}
+html,body{margin:0;height:100%;background:#111;color:#eee;font:14px system-ui,sans-serif;overflow:hidden}
+body{display:flex;flex-direction:column}
+#bar{display:flex;gap:6px;padding:6px;background:#1c1c1f;align-items:center}
+#tabs{display:flex;gap:6px;flex:1;overflow-x:auto}
+button,input{font:inherit;color:inherit;background:#2a2a30;border:1px solid #3a3a42;border-radius:8px;padding:8px 12px;white-space:nowrap}
+input{-webkit-user-select:text;user-select:text;touch-action:auto;width:110px}
+input[type=number]{width:64px}
+button.on{background:#e8a33d;color:#111;border-color:#e8a33d}
+#st{width:12px;height:12px;border-radius:50%;background:#c44;flex:none}
+.eo,#ins[hidden]{display:none}.edit .eo{display:inline-block}
+#stage{flex:1;position:relative;overflow:hidden}
+.edit #stage{background-image:radial-gradient(#444 1px,transparent 1px);background-size:20px 20px}
+.w{position:absolute;background:#1c1c1f;border:1px solid #2e2e35;border-radius:12px;padding:6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.edit .w{outline:1px dashed #666}.w.sel{outline:2px solid #e8a33d!important}
+.n{font-size:12px;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.val{font-size:12px;opacity:.6}
+.k{position:relative}
+.r{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -135deg,var(--c) calc(var(--p)*1deg),#333 0 270deg,transparent 0);-webkit-mask:radial-gradient(circle,transparent 56%,#000 58%);mask:radial-gradient(circle,transparent 56%,#000 58%)}
+.d{position:absolute;inset:0;transform:rotate(calc(var(--p)*1deg - 135deg))}
+.d::before{content:"";position:absolute;left:calc(50% - 2px);top:14%;width:4px;height:24%;background:#fff;border-radius:2px}
+.s{position:relative;background:#333;border-radius:8px;overflow:hidden}
+.f{position:absolute;background:var(--c)}
+.rz{position:absolute;right:0;bottom:0;width:30px;height:30px;background:linear-gradient(135deg,transparent 50%,#e8a33d 50%);border-radius:0 0 12px 0}
+#ins{display:flex;flex-wrap:wrap;gap:6px;padding:6px;background:#1c1c1f;align-items:center}
+.sw{width:34px;height:34px;padding:0;border-radius:50%}
+</style></head><body>
+<div id="bar"><span id="st"></span><div id="tabs"></div>
+<button class="eo" id="+k">+ Knob</button><button class="eo" id="+s">+ Slider</button>
+<button class="eo" id="+p">+ Page</button><button class="eo" id="-p">🗑 Page</button><button class="eo" id="srv">Serveur</button>
+<button id="ed">✏️ Éditer</button><button id="fs">⛶</button></div>
+<div id="stage"></div><div id="ins" hidden></div>
+<script>
+const $=s=>document.querySelector(s),g=v=>Math.round(v/10)*10,R=Math.round;
+const esc=t=>String(t).replace(/[<>&"]/g,c=>'&#'+c.charCodeAt(0)+';');
+const cols=['#e8a33d','#4cc9f0','#80ed99','#f72585','#b388ff','#ffffff'];
+let S;try{S=JSON.parse(localStorage.m)}catch(e){}
+S=S||{p:[{n:'Page 1',w:[]}],c:0};let edit=false,sel=null,ws;
+const save=()=>localStorage.m=JSON.stringify(S),pg=()=>S.p[S.c];
+function conn(){let u=localStorage.srv||(location.protocol=='http:'?`ws://${location.host}/ws`:'');
+ if(!u){u=prompt('Adresse du serveur (ex: ws://192.168.1.20:8080/ws)');if(!u)return;localStorage.srv=u}
+ ws=new WebSocket(u);ws.onopen=()=>$('#st').style.background='#4c4';
+ ws.onclose=()=>{$('#st').style.background='#c44';setTimeout(conn,2000)}}
+const send=w=>window.Android?Android.cc(w.ch,w.cc,R(w.v)):ws&&ws.readyState==1&&ws.send(JSON.stringify({cc:w.cc,v:R(w.v),ch:w.ch}));
+function fit(w,e){const k=e.querySelector('.k'),s=e.querySelector('.s');
+ if(k){const z=Math.max(24,Math.min(w.w-16,w.h-64));k.style.width=k.style.height=z+'px'}
+ if(s)s.style.cssText=w.h>=w.w?'flex:1;width:min(60%,70px);min-height:30px':'width:100%;height:40px;flex:none'}
+function upd(w,e){const p=w.v/127*270,k=e.querySelector('.k'),f=e.querySelector('.f');
+ if(k)k.style.setProperty('--p',p);
+ if(f){const q=w.v/127*100;f.style.cssText=w.h>=w.w?`left:0;right:0;bottom:0;height:${q}%`:`top:0;bottom:0;left:0;width:${q}%`}
+ e.querySelector('.val').textContent=R(w.v)}
+function mk(w){const e=document.createElement('div');e.className='w'+(w===sel?' sel':'');
+ e.style.cssText=`left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px;--c:${w.c}`;
+ e.innerHTML=`<div class=n>${esc(w.n)}</div>`+(w.t=='k'?'<div class=k><div class=r></div><div class=d></div></div>':'<div class=s><div class=f></div></div>')+'<div class=val></div>'+(edit?'<div class=rz></div>':'');
+ e.onpointerdown=ev=>down(ev,w,e);fit(w,e);upd(w,e);return e}
+function down(ev,w,e){ev.preventDefault();e.setPointerCapture(ev.pointerId);
+ const x0=ev.clientX,y0=ev.clientY,o={...w},rz=ev.target.classList.contains('rz'),s=e.querySelector('.s');let moved=0;
+ e.onpointermove=m=>{const dx=m.clientX-x0,dy=m.clientY-y0;
+  if(edit){if(Math.abs(dx)+Math.abs(dy)>5)moved=1;if(!moved)return;
+   if(rz){w.w=Math.max(60,g(o.w+dx));w.h=Math.max(60,g(o.h+dy))}else{w.x=Math.max(0,g(o.x+dx));w.y=Math.max(0,g(o.y+dy))}
+   e.style.cssText+=`;left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${w.h}px`;fit(w,e);upd(w,e)}
+  else{let v;if(w.t=='k')v=o.v-dy*127/200;
+   else{const r=s.getBoundingClientRect();v=w.h>=w.w?(r.bottom-m.clientY)/r.height*127:(m.clientX-r.left)/r.width*127}
+   v=Math.min(127,Math.max(0,v));const old=w.v;w.v=v;if(R(old)!=R(v))send(w);upd(w,e)}};
+ e.onpointerup=()=>{e.onpointermove=null;save();if(edit&&!moved){sel=w;render()}};
+ if(!edit&&w.t=='s')e.onpointermove(ev)}
+function add(t,src){const all=S.p.flatMap(p=>p.w),cc=Math.max(19,...all.map(w=>w.cc))+1,n=pg().w.length;
+ const w=src?{...src,x:src.x+20,y:src.y+20,cc,n:src.n+' copie'}:{t,n:(t=='k'?'Knob ':'Slider ')+(all.length+1),cc,ch:0,x:20+(n%10)*30,y:20+(n%10)*30,w:t=='k'?120:80,h:t=='k'?150:240,v:0,c:cols[0]};
+ pg().w.push(w);sel=w;save();render()}
+function insp(){const i=$('#ins');if(!edit||!sel||!pg().w.includes(sel)){i.hidden=true;return}
+ i.hidden=false;i.innerHTML=`<input id=a value="${esc(sel.n)}" placeholder=Nom> CC <input id=b type=number min=0 max=127 value=${sel.cc}> Canal <input id=d type=number min=1 max=16 value=${sel.ch+1}>`+cols.map(c=>`<button class=sw style="background:${c}" data-c=${c}></button>`).join('')+'<button id=dup>Dupliquer</button><button id=del>Supprimer</button>';
+ $('#a').oninput=e=>{sel.n=e.target.value;$('.sel .n').textContent=sel.n;save()};
+ $('#b').oninput=e=>{sel.cc=Math.min(127,Math.max(0,+e.target.value||0));save()};
+ $('#d').oninput=e=>{sel.ch=Math.min(16,Math.max(1,+e.target.value||1))-1;save()};
+ i.querySelectorAll('.sw').forEach(b=>b.onclick=()=>{sel.c=b.dataset.c;save();render()});
+ $('#dup').onclick=()=>add(0,sel);$('#del').onclick=()=>{pg().w=pg().w.filter(w=>w!==sel);sel=null;save();render()}}
+function render(){document.body.className=edit?'edit':'';$('#ed').className=edit?'on':'';
+ const t=$('#tabs');t.innerHTML='';
+ S.p.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p.n;b.className=i==S.c?'on':'';
+  b.onclick=()=>{if(edit&&i==S.c){const n=prompt('Nom de la page',p.n);if(n)p.n=n}else{S.c=i;sel=null}save();render()};t.append(b)});
+ const st=$('#stage');st.innerHTML='';pg().w.forEach(w=>st.append(mk(w)));insp()}
+$('#ed').onclick=()=>{edit=!edit;sel=null;render()};
+$('#+k').onclick=()=>add('k');$('#+s').onclick=()=>add('s');
+$('#+p').onclick=()=>{S.p.push({n:'Page '+(S.p.length+1),w:[]});S.c=S.p.length-1;save();render()};
+$('#-p').onclick=()=>{if(S.p.length>1&&confirm('Supprimer cette page ?')){S.p.splice(S.c,1);S.c=0;save();render()}};
+$('#srv').onclick=()=>{const u=prompt('Adresse du serveur',localStorage.srv||`ws://${location.host}/ws`);if(u){localStorage.srv=u;location.reload()}};
+$('#fs').onclick=()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+render();if(window.Android){$('#srv').remove();setInterval(()=>$('#st').style.background=Android.ok()?'#4c4':'#c44',1000)}else conn();
+</script></body></html>
