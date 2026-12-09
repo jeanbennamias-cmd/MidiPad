@@ -13,12 +13,28 @@ class MainActivity : Activity() {
   private lateinit var mm: MidiManager
   private val h = Handler(Looper.getMainLooper())
   private var cb: ValueCallback<Array<Uri>>? = null
+  private lateinit var web: WebView
+  private var outp: MidiOutputPort? = null
+  private val rx = object : MidiReceiver() {
+    override fun onSend(data: ByteArray, offset: Int, count: Int, timestamp: Long) {
+      var i = offset; val end = offset + count
+      while (i < end) {
+        val st = data[i].toInt() and 0xFF
+        val n = when (st and 0xF0) { 0x80, 0x90, 0xA0, 0xB0, 0xE0 -> 3; 0xC0, 0xD0 -> 2; else -> 1 }
+        if (st >= 0x80 && n == 3 && i + 2 < end && (st and 0xF0) != 0xA0 && (st and 0xF0) != 0xE0) {
+          val a = data[i + 1].toInt() and 0x7F; val b = data[i + 2].toInt() and 0x7F
+          web.post { web.evaluateJavascript("onMidi($st,$a,$b)", null) }
+        }
+        i += n
+      }
+    }
+  }
 
   override fun onCreate(b: Bundle?) {
     super.onCreate(b)
     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     mm = getSystemService(MIDI_SERVICE) as MidiManager
-    val wv = WebView(this)
+    val wv = WebView(this); web = wv
     wv.settings.javaScriptEnabled = true
     wv.settings.domStorageEnabled = true
     wv.webChromeClient = object : WebChromeClient() {
@@ -33,7 +49,7 @@ class MainActivity : Activity() {
     wv.loadUrl("file:///android_asset/index.html")
     mm.registerDeviceCallback(object : MidiManager.DeviceCallback() {
       override fun onDeviceAdded(d: MidiDeviceInfo) { connect() }
-      override fun onDeviceRemoved(d: MidiDeviceInfo) { port = null; dev = null; connect() }
+      override fun onDeviceRemoved(d: MidiDeviceInfo) { port = null; dev = null; outp = null; connect() }
     }, h)
     connect()
   }
@@ -42,7 +58,7 @@ class MainActivity : Activity() {
     if (port != null) return
     val list = mm.devices.filter { it.inputPortCount > 0 }
     val info = list.firstOrNull { (it.properties.getString(MidiDeviceInfo.PROPERTY_NAME) ?: "").contains("eripheral", true) } ?: list.firstOrNull() ?: return
-    mm.openDevice(info, { d -> if (d != null) { dev = d; port = d.openInputPort(0) } }, h)
+    mm.openDevice(info, { d -> if (d != null) { dev = d; port = d.openInputPort(0); if (info.outputPortCount > 0) { outp = d.openOutputPort(0); outp?.connect(rx) } } }, h)
   }
 
   override fun onActivityResult(r: Int, c: Int, d: Intent?) {
