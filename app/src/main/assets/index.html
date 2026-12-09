@@ -30,8 +30,8 @@ button.on{background:#e8a33d;color:#111;border-color:#e8a33d}
 .sw{width:34px;height:34px;padding:0;border-radius:50%}
 </style></head><body>
 <div id="bar"><span id="st"></span><div id="tabs"></div>
-<button class="eo" id="+k">+ Knob</button><button class="eo" id="+s">+ Slider</button>
-<button class="eo" id="+p">+ Page</button><button class="eo" id="-p">🗑 Page</button><button class="eo" id="srv">Serveur</button>
+<button class="eo" id="ak">+ Knob</button><button class="eo" id="as">+ Slider</button>
+<button class="eo" id="ap">+ Page</button><button class="eo" id="dp">🗑 Page</button><button class="eo" id="srv">Serveur</button>
 <button id="ed">✏️ Éditer</button><button id="fs">⛶</button></div>
 <div id="stage"></div><div id="ins" hidden></div>
 <script>
@@ -84,9 +84,9 @@ function render(){document.body.className=edit?'edit':'';$('#ed').className=edit
   b.onclick=()=>{if(edit&&i==S.c){const n=prompt('Nom de la page',p.n);if(n)p.n=n}else{S.c=i;sel=null}save();render()};t.append(b)});
  const st=$('#stage');st.innerHTML='';pg().w.forEach(w=>st.append(mk(w)));insp()}
 $('#ed').onclick=()=>{edit=!edit;sel=null;render()};
-$('#+k').onclick=()=>add('k');$('#+s').onclick=()=>add('s');
-$('#+p').onclick=()=>{S.p.push({n:'Page '+(S.p.length+1),w:[]});S.c=S.p.length-1;save();render()};
-$('#-p').onclick=()=>{if(S.p.length>1&&confirm('Supprimer cette page ?')){S.p.splice(S.c,1);S.c=0;save();render()}};
+$('#ak').onclick=()=>add('k');$('#as').onclick=()=>add('s');
+$('#ap').onclick=()=>{S.p.push({n:'Page '+(S.p.length+1),w:[]});S.c=S.p.length-1;save();render()};
+$('#dp').onclick=()=>{if(S.p.length>1&&confirm('Supprimer cette page ?')){S.p.splice(S.c,1);S.c=0;save();render()}};
 $('#srv').onclick=()=>{const u=prompt('Adresse du serveur',localStorage.srv||`ws://${location.host}/ws`);if(u){localStorage.srv=u;location.reload()}};
 $('#fs').onclick=()=>document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
 render();if(window.Android){$('#srv').remove();setInterval(()=>$('#st').style.background=Android.ok()?'#4c4':'#c44',1000)}else conn();
