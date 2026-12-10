@@ -158,11 +158,35 @@ $('#fs').onclick=()=>document.documentElement.requestFullscreen&&document.docume
 function panel(L){const p=$('#tp');p.hidden=false;p.innerHTML='<div></div>';L.forEach(([t,f])=>{const b=document.createElement(f?'button':'b');b.textContent=t;if(f)b.onclick=f;p.firstChild.append(b)})}
 const gp=()=>{try{return JSON.parse(localStorage.gp)||{}}catch(e){return{}}};
 const MASTER={g:{t:'g',n:'Master',w:430,h:304,o:true,c:cols[0]},k:[{t:'s',n:'Volume',x:10,y:54,w:80,h:240},{t:'k',n:'Low',x:100,y:54,w:100,h:140},{t:'k',n:'Mid',x:210,y:54,w:100,h:140},{t:'k',n:'High',x:320,y:54,w:100,h:140},{t:'p',n:'Play',cc:90,x:100,y:204,w:100,h:90,c:cols[2]},{t:'p',n:'Stop',cc:91,x:210,y:204,w:100,h:90,c:cols[3]}]};
-function put(P){let cc=nx();const id=''+Date.now(),n=pg().w.length%10*30+20;
- pg().w.push({...P.g,id,x:Math.round((n-(pg().px||0))/(pg().z||1)),y:Math.round((n-(pg().py||0))/(pg().z||1)),cc:0,ch:0,v:0},...P.k.map(k=>{const q=k.t=='p'?k.cc:cc++;return{ch:0,v:0,c:cols[1],...k,cc:q,...(k.t=='x'?{cc2:cc++}:{}),g:id}}));save();render()}
-function presets(){const G=gp(),L=[['Presets de groupes'],['➕ Master (1 slider + 3 knobs)',()=>{put(MASTER);$('#tp').hidden=true}]];
- Object.keys(G).forEach(n=>L.push(['➕ '+n,()=>{put(G[n]);$('#tp').hidden=true}],['🗑 '+n,()=>{if(confirm('Supprimer ?')){delete G[n];localStorage.gp=JSON.stringify(G);presets()}}]));
- L.push(['Fermer',()=>$('#tp').hidden=true]);panel(L)}
+function inst(P,id,x,y,nc){return[{...P.g,id,x,y,cc:0,ch:0,v:0},...P.k.map(k=>{const q=k.t=='p'||k.fx?k.cc:nc();return{ch:0,v:0,c:cols[1],...k,cc:q,...(k.t=='x'?{cc2:nc()}:{}),g:id}})]}
+function put(P){let cc=nx();const id=''+Date.now(),n=pg().w.length%10*30+20,z=pg().z||1;
+ pg().w.push(...inst(P,id,Math.round((n-(pg().px||0))/z),Math.round((n-(pg().py||0))/z),()=>cc++));save();render()}
+const APCS=()=>{const k=[],A=(t,n,cc,ch,x,y,w,h,c,o)=>k.push({t,n,cc,ch,x,y:y+44,w,h,c,fx:1,...o});
+ for(let i=0;i<8;i++){const x=10+i*110;
+  for(let r=0;r<5;r++)A('p',(i+1)+'.'+(r+1),53+r,i,x,10+r*90,100,84,cols[2]);
+  A('p','Stop '+(i+1),52,i,x,464,100,80,cols[3]);A('p','Select '+(i+1),51,i,x,554,100,80,cols[1]);
+  A('p','Activ '+(i+1),50,i,x,644,100,80,cols[0],{hd:true});A('p','Solo '+(i+1),49,i,x,734,100,80,cols[4],{hd:true});
+  A('p','Arm '+(i+1),48,i,x,824,100,80,cols[3],{hd:true});A('p','A/B '+(i+1),66,i,x,914,100,80,cols[5],{hd:true});
+  A('s','Vol '+(i+1),7,i,x,1004,100,240,cols[1])}
+ for(let r=0;r<5;r++)A('p','Scene '+(r+1),82+r,0,890,10+r*90,100,84,cols[5]);
+ A('p','Stop All',81,0,890,464,100,80,cols[3]);A('p','Master Sel',80,0,890,554,100,80,cols[1]);A('s','Master',14,0,890,1004,100,240,cols[0]);
+ return{g:{t:'g',n:'APC Session',w:1000,h:1298,o:true,c:cols[1]},k}};
+const APCC=()=>{const k=[],A=(t,n,cc,ch,x,y,w,h,c,o)=>k.push({t,n,cc,ch,x,y:y+44,w,h,c,fx:1,...o});
+ for(let i=0;i<8;i++){const x=10+i*110;A('k','Device '+(i+1),16+i,0,x,10,100,130,cols[0]);A('k','Track '+(i+1),48+i,0,x,150,100,130,cols[1])}
+ A('s','Crossfader',15,0,10,290,300,100,cols[4]);A('k','Cue',47,0,320,290,100,130,cols[5]);A('k','Tempo',13,0,430,290,100,130,cols[0]);
+ [['Play',91,2],['Stop',92,3],['Rec',93,3],['Session Rec',102,3],['Metro',90,0]].forEach(([n,c,q],i)=>A('p',n,c,0,10+i*110,430,100,90,cols[q]));
+ [['Pan',87],['Sends',88],['User',89],['Tap',99],['Nudge −',100],['Nudge +',101],['Shift',98],['Bank',103]].forEach(([n,c],i)=>A('p',n,c,0,10+i*110,530,100,90,cols[5]));
+ [['Up',94],['Down',95],['Left',97],['Right',96],['Dev ON',62],['Dev Lock',63]].forEach(([n,c],i)=>A('p',n,c,0,10+i*110,630,100,90,cols[1]));
+ return{g:{t:'g',n:'APC Controls',w:890,h:774,o:true,c:cols[1]},k}};
+function apc(){return{p:[{n:'APC Session',w:inst(APCS(),'apcs',10,10,()=>0)},{n:'APC Controls',w:inst(APCC(),'apcc',10,10,()=>0)}],c:0}}
+function impP(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
+ i.onchange=()=>{const f=i.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result);if(!o.g||!Array.isArray(o.k))throw 0;const G=gp();G[f.name.replace(/\.json$/i,'')]=o;localStorage.gp=JSON.stringify(G);presets()}catch(e){alert('Fichier invalide')}};rd.readAsText(f)};i.click()}
+function presets(){const G=gp(),cl=()=>$('#tp').hidden=true,L=[['Presets de groupes'],
+ ['➕ Master (Volume, Low/Mid/High, Play/Stop)',()=>{put(MASTER);cl()}],
+ ['➕ APC40 mkII – Session',()=>{put(APCS());cl()}],['➕ APC40 mkII – Controls',()=>{put(APCC());cl()}],
+ ['📥 Importer un preset (fichier)',impP]];
+ Object.keys(G).forEach(n=>L.push(['➕ '+n,()=>{put(G[n]);cl()}],['📤 Exporter '+n,()=>exp(n,G[n])],['🗑 '+n,()=>{if(confirm('Supprimer ?')){delete G[n];localStorage.gp=JSON.stringify(G);presets()}}]));
+ L.push(['Fermer',cl]);panel(L)}
 function savep(){const n=prompt('Nom du preset');if(!n)return;const G=gp(),{id,x,y,...H0}=sel;
  G[n]={g:{...H0,n,o:true},k:pg().w.filter(c=>c.g==sel.id).map(({g,...q})=>q)};localStorage.gp=JSON.stringify(G);alert('Preset enregistré')}
 const done=()=>{save();$('#tp').hidden=true;render()};
@@ -191,18 +215,6 @@ function onMidi(st,a,b){const t=st&240,ch=st&15;if(t!=176&&t!=144&&t!=128)return
   if(learn&&t==176&&(w.t=='k'||w.t=='s'||w.t=='x')){if(hit==2)w.df2=v;else w.df=v;clearTimeout(lt);lt=setTimeout(save,500)}
   const e=EL.get(w);if(e&&e.isConnected)upd(w,e)}))}
 const T=()=>{try{return JSON.parse(localStorage.t)||{}}catch(e){return{}}};
-function apc(){const g=[],k=[];const A=(a,t,n,cc,ch,x,y,w,h,c,o)=>a.push({t,n,cc,ch,x,y,w,h,v:0,c,...o});
- for(let i=0;i<8;i++){const x=10+i*110;
-  for(let r=0;r<5;r++)A(g,'p',(i+1)+'.'+(r+1),36-r,i,x,10+r*90,100,84,cols[2]);
-  A(g,'p','Stop '+(i+1),52,i,x,464,100,80,cols[3]);A(g,'p','Select '+(i+1),51,i,x,554,100,80,cols[1]);
-  A(g,'p','Activ '+(i+1),50,i,x,644,100,80,cols[0],{hd:true});A(g,'p','Solo '+(i+1),49,i,x,734,100,80,cols[4],{hd:true});
-  A(g,'p','Arm '+(i+1),48,i,x,824,100,80,cols[3],{hd:true});A(g,'s','Vol '+(i+1),7,i,x,914,100,240,cols[1]);
-  A(k,'k','Device '+(i+1),16+i,0,x,10,100,130,cols[0]);A(k,'k','Track '+(i+1),48+i,0,x,150,100,130,cols[1])}
- for(let r=0;r<5;r++)A(g,'p','Scene '+(r+1),82+r,0,890,10+r*90,100,84,cols[5]);
- A(g,'p','Stop All',81,0,890,464,100,80,cols[3]);A(g,'s','Master',14,0,890,914,100,240,cols[0]);
- A(k,'s','Crossfader',15,0,10,300,300,100,cols[4]);A(k,'k','Cue',47,0,330,300,100,130,cols[5]);
- [['Play',91,2],['Stop',92,3],['Rec',93,3]].forEach(([n,c,q],i)=>A(k,'p',n,c,0,450+i*110,300,100,100,cols[q]));
- return{p:[{n:'APC Session',w:g},{n:'APC Controls',w:k}],c:0}}
 function exp(name,obj){const txt=JSON.stringify(obj),fn=String(name).replace(/[^\w\-]+/g,'_')+'.json';
  if(window.Android&&Android.saveFile)Android.saveFile(fn,txt);else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=fn;a.click()}}
 function imp(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
