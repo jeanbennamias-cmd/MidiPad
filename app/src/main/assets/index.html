@@ -39,9 +39,10 @@ canvas{background:#2a2a30;border-radius:8px;max-width:100%}
 .dt{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;background:var(--c)}
 .eb{display:flex;align-items:center}.pb{font-size:18px;padding:4px 16px;background:#2a2a30;border-radius:8px}#world{transform-origin:0 0}
 .b.pr{filter:brightness(1.8)}
+.w.sm{padding:3px;gap:2px}.sm .val{display:none}.sm .n{font-size:10px}.sm .b{min-height:14px}
 .sw{width:34px;height:34px;padding:0;border-radius:50%}
 </style></head><body>
-<div id="bar"><span id="st"></span><span id="ap" style="font-size:12px;opacity:.8"></span><div id="tabs"></div>
+<div id="bar"><span id="st"></span><span id="apcs" style="font-size:12px;opacity:.8"></span><div id="tabs"></div>
 <button class="eo" id="ak">+ Knob</button><button class="eo" id="as">+ Slider</button>
 <button class="eo" id="asw">+ Switch</button><button class="eo" id="apd">+ Pad</button><button class="eo" id="axy">+ XY</button><button class="eo" id="aen">+ Enveloppe</button><button class="eo" id="agp">+ Groupe</button><button class="eo" id="mst">Multi</button><button class="eo" id="lrn">Apprendre défauts</button><button class="eo" id="pre">Presets</button><button class="eo" id="bgb">Fond</button><button class="eo" id="tpl">Templates</button><button class="eo" id="ap">+ Page</button><button class="eo" id="dp">🗑 Page</button><button class="eo" id="srv">Serveur</button>
 <button id="fr" title="Tout cadrer">⤢</button><button id="zo">−</button><button id="zi">＋</button><button id="ed">✏️ Éditer</button><button id="fs">⛶</button></div>
@@ -73,7 +74,7 @@ function upd(w,e){if(w.t=='g')return;
  if(f){const q=w.v/127*100;f.style.cssText=w.h>=w.w?`left:0;right:0;bottom:0;height:${q}%`:`top:0;bottom:0;left:0;width:${q}%`}
  const bt=e.querySelector('.b');if(bt)bt.classList.toggle('on',w.v>0);if(w.rgb)e.style.setProperty('--c',w.lc||w.c);e.querySelector('.val').textContent=w.t=='b'?(w.v>0?'ON':'OFF'):w.t=='p'?nn(w.cc):R(w.v)}
 const H=w=>w.t=='g'&&!w.o?44:w.h;
-function mk(w){const e=document.createElement('div'),g=w.t=='g';e.className='w'+(g?' g':'')+(w===sel||ms.has(w)?' sel':'');
+function mk(w){const e=document.createElement('div'),g=w.t=='g';e.className='w'+(g?' g':'')+(w===sel||ms.has(w)?' sel':'')+(w.t=='p'&&w.h<76?' sm':'');
  e.style.cssText=`left:${w.x}px;top:${w.y}px;width:${w.w}px;height:${H(w)}px;--c:${w.c}`;
  e.innerHTML=g?`<div class=gh><span class=ft>${w.o?'▾':'▸'}</span><span class=n>${esc(w.n)}</span></div>`:`<div class=n>${esc(w.n)}</div>`+(w.t=='k'?'<div class=k><div class=r></div><div class=d></div></div>':w.t=='b'||w.t=='p'?'<div class=b></div>':w.t=='x'?'<div class=xy><div class=dt></div></div>':w.t=='e'?'<canvas></canvas><div class=eb><span class=pb>▶</span></div>':'<div class=s><div class=f></div></div>')+'<div class=val></div>';
  if(edit&&(!g||w.o))e.insertAdjacentHTML('beforeend','<div class=rz></div>');
@@ -165,24 +166,28 @@ function put(P){let cc=nx();const id=''+Date.now(),n=pg().w.length%10*30+20,z=pg
  pg().w.push(...inst(P,id,Math.round((n-(pg().px||0))/z),Math.round((n-(pg().py||0))/z),()=>cc++));save();render()}
 const APCS=()=>{const k=[],A=(t,n,cc,ch,x,y,w,h,c,o)=>k.push({t,n,cc,ch,x,y:y+44,w,h,c,fx:1,...o});
  for(let i=0;i<8;i++){const x=10+i*110;
-  for(let r=0;r<5;r++)A('p',(i+1)+'.'+(r+1),(4-r)*8+i,0,x,10+r*90,100,84,cols[2],{ac:1,rgb:1});
-  A('p','Stop '+(i+1),52,i,x,464,100,80,cols[3]);A('p','Select '+(i+1),51,i,x,554,100,80,cols[1]);
-  A('p','Activ '+(i+1),50,i,x,644,100,80,cols[0]);A('p','Solo '+(i+1),49,i,x,734,100,80,cols[4]);
-  A('p','Arm '+(i+1),48,i,x,824,100,80,cols[3]);A('p','A/B '+(i+1),66,i,x,914,100,80,cols[5]);
-  A('s','Vol '+(i+1),7,i,x,1004,100,240,cols[1])}
- for(let r=0;r<5;r++)A('p','Scene '+(r+1),82+r,0,890,10+r*90,100,84,cols[5],{ac:1,rgb:1});
- A('p','Stop All',81,0,890,464,100,80,cols[3],{ac:1});A('p','Master Sel',80,0,890,554,100,80,cols[1],{ac:1});A('s','Master',14,0,890,1004,100,240,cols[0]);
- return{g:{t:'g',n:'APC Session',w:1000,h:1298,o:true,c:cols[1]},k}};
-const APCC=()=>{const k=[],A=(t,n,cc,ch,x,y,w,h,c,o)=>k.push({t,n,cc,ch,x,y:y+44,w,h,c,fx:1,...o});
- for(let i=0;i<8;i++){const x=10+i*110;A('k','Device '+(i+1),16+i,0,x,10,100,130,cols[0]);A('k','Track '+(i+1),48+i,0,x,150,100,130,cols[1])}
- A('s','Crossfader',15,0,10,290,300,100,cols[4]);A('k','Cue',47,0,320,290,100,130,cols[5],{rel:1});A('k','Tempo',13,0,430,290,100,130,cols[0],{rel:1});
- const row=(y,L,q)=>L.forEach(([n,c],i)=>A('p',n,c,0,10+i*110,y,100,90,cols[q],{ac:1}));
- row(430,[['Play',91],['Stop',92],['Rec',93],['Session Rec',102],['Metro',90]],2);
- row(530,[['Pan',87],['Sends',88],['User',89],['Tap',99],['Nudge −',100],['Nudge +',101],['Shift',98],['Bank Lock',103]],5);
- row(630,[['Up',94],['Down',95],['Left',97],['Right',96],['Dev ◀',58],['Dev ▶',59],['Bank ◀',60],['Bank ▶',61]],1);
- row(730,[['Dev ON/OFF',62],['Dev Lock',63],['Clip/Dev',64],['Detail',65]],1);
- return{g:{t:'g',n:'APC Controls',w:890,h:874,o:true,c:cols[1]},k}};
-function apc(){return{p:[{n:'APC Session',w:inst(APCS(),'apcs',10,10,()=>0)},{n:'APC Controls',w:inst(APCC(),'apcc',10,10,()=>0)}],c:0}}
+  A('k','Track '+(i+1),48+i,0,x,0,100,130,cols[1]);
+  for(let r=0;r<5;r++)A('p',(i+1)+'.'+(r+1),(4-r)*8+i,0,x,140+r*66,100,62,cols[2],{ac:1,rgb:1});
+  A('p','Stop',52,i,x,476,100,60,cols[3]);A('p','Sel',51,i,x,546,100,60,cols[1]);
+  A('p',''+(i+1),50,i,x,616,48,60,cols[0]);A('p','A|B',66,i,x+52,616,48,60,cols[5]);
+  A('p','S',49,i,x,686,48,60,cols[4]);A('p','●',48,i,x+52,686,48,60,cols[3]);
+  A('s','Vol '+(i+1),7,i,x,756,100,240,cols[1])}
+ for(let r=0;r<5;r++)A('p','Scene '+(r+1),82+r,0,890,140+r*66,100,62,cols[5],{ac:1,rgb:1});
+ A('p','Stop All',81,0,890,476,100,60,cols[3],{ac:1});A('p','Master',80,0,890,546,100,60,cols[1],{ac:1});
+ A('k','Cue',47,0,890,616,100,130,cols[5],{rel:1});A('s','Master',14,0,890,756,100,240,cols[0]);
+ return{g:{t:'g',n:'APC Session',w:1000,h:1050,o:true,c:cols[1]},k}};
+const APCC=()=>{const k=[],A=(t,n,cc,ch,x,y,w,h,c,o)=>k.push({t,n,cc,ch,x,y:y+44,w,h,c,fx:1,...o}),P=(n,cc,x,y,w,h,q)=>A('p',n,cc,0,x,y,w,h,cols[q],{ac:1});
+ P('Pan',87,10,0,100,60,5);P('Play',91,130,0,100,60,2);P('Rec',93,240,0,100,60,3);P('Session',102,350,0,100,60,3);
+ P('Sends',88,10,70,100,60,5);P('Metro',90,130,70,100,60,0);P('Tap',99,240,70,100,60,5);A('k','Tempo',13,0,350,70,100,130,cols[0],{rel:1});
+ P('User',89,10,140,100,60,5);P('Nudge −',100,130,140,100,60,5);P('Nudge +',101,240,140,100,60,5);
+ for(let i=0;i<8;i++)A('k','Device '+(i+1),16+i,0,10+(i%4)*110,220+Math.floor(i/4)*130,100,120,cols[0]);
+ P('Dev ◀',58,10,480,100,60,1);P('Dev ▶',59,120,480,100,60,1);P('Bank ◀',60,230,480,100,60,1);P('Bank ▶',61,340,480,100,60,1);
+ P('On/Off',62,10,550,100,60,1);P('Lock',63,120,550,100,60,1);P('Clip/Dev',64,230,550,100,60,1);P('Detail',65,340,550,100,60,1);
+ P('Shift',98,230,620,100,60,5);P('Bank',103,340,620,100,60,0);
+ P('▲',94,75,620,60,60,1);P('◀',97,10,690,60,60,1);P('▶',96,140,690,60,60,1);P('▼',95,75,760,60,60,1);
+ A('s','Crossfader',15,0,10,840,450,100,cols[4]);
+ return{g:{t:'g',n:'APC Controls',w:470,h:994,o:true,c:cols[1]},k}};
+function apc(){return{p:[{n:'APC40 mkII',w:[...inst(APCS(),'apcs',10,10,()=>0),...inst(APCC(),'apcc',1020,10,()=>0)]}],c:0}}
 function impP(){const i=document.createElement('input');i.type='file';i.accept='.json,application/json';
  i.onchange=()=>{const f=i.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const o=JSON.parse(rd.result);if(!o.g||!Array.isArray(o.k))throw 0;const G=gp();G[f.name.replace(/\.json$/i,'')]=o;localStorage.gp=JSON.stringify(G);presets()}catch(e){alert('Fichier invalide')}};rd.readAsText(f)};i.click()}
 function presets(){const G=gp(),cl=()=>$('#tp').hidden=true,L=[['Presets de groupes'],
@@ -211,7 +216,7 @@ function tick(){RUN.forEach((t0,w)=>{let ph=(performance.now()-t0)/(w.dur*1000),
 function tgl(w,e){if(RUN.has(w))RUN.delete(w);else{RUN.set(w,performance.now());if(!tk){tk=1;requestAnimationFrame(tick)}}
  e.querySelector('.pb').textContent=RUN.has(w)?'■':'▶';if(!RUN.has(w))dr(w,e,null)}
 const PAL='000000 1E1E1E 7F7F7F FFFFFF FF4C4C FF0000 590000 190000 FFBD6C FF5400 591D00 271B00 FFFF4C FFFF00 595900 191900 88FF4C 54FF00 1D5900 142B00 4CFF4C 00FF00 005900 001900 4CFF5E 00FF19 00590D 001902 4CFF88 00FF55 00591D 001F12 4CFFB7 00FF99 005935 001912 4CC3FF 00A9FF 004152 001019 4C88FF 0055FF 001D59 000819 4C4CFF 0000FF 000059 000019 874CFF 5400FF 190064 0F0030 FF4CFF FF00FF 590059 190019 FF4C87 FF0054 59001D 220013 FF1500 993500 795100 436400 033900 005735 00547F 0000FF 00454F 2500CC 7F7F7F 202020 FF0000 BDFF2D AFED06 64FF09 108B00 00FF87 00A9FF 002AFF 3F00FF 7A00FF B21A7D 402100 FF4A00 88E106 72FF15 00FF00 3BFF26 59FF71 38FFCC 5B8AFF 3151C6 877FE9 D31DFF FF005D FF7F00 B9B000 90FF00 835D07 392B00 144C10 0D5038 15152A 16205A 693C1C A8000A DE513D D86A1C FFE126 9EE12F 67B50F 1E1E30 DCFF6B 80FFBD 9A99FF 8E66FF 404040 757575 E0FFFF A00000 350000 1AD000 074200 B9B000 3F3100 B35F00 4B1502'.split(' ');
-function onAPC(n){$('#ap').textContent=n?'APC40 mkII ✓':'APC…'}
+function onAPC(n){$('#apcs').textContent=n?'APC40 mkII ✓':'APC…'}
 let learn=false,lt,multi=false;const ms=new Set();
 function onMidi(st,a,b){const t=st&240,ch=st&15;if(t!=176&&t!=144&&t!=128)return;const v=t==128?0:b;
  S.p.forEach(p=>p.w.forEach(w=>{if(w.t=='g'||w.t=='e'||w.rel||(w.ch!=ch&&!(w.ac&&t!=176)))return;
