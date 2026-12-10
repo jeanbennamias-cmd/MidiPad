@@ -13,6 +13,7 @@ class MainActivity : Activity() {
   private lateinit var mm: MidiManager
   private val h = Handler(Looper.getMainLooper())
   private var cb: ValueCallback<Array<Uri>>? = null
+  private var pending = ""
   private lateinit var web: WebView
   private var outp: MidiOutputPort? = null
   private val rx = object : MidiReceiver() {
@@ -40,7 +41,7 @@ class MainActivity : Activity() {
     wv.webChromeClient = object : WebChromeClient() {
       override fun onShowFileChooser(v: WebView?, c: ValueCallback<Array<Uri>>?, p: WebChromeClient.FileChooserParams?): Boolean {
         cb?.onReceiveValue(null); cb = c
-        val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "image/*" }
+        val i = Intent(Intent.ACTION_GET_CONTENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = if (p?.acceptTypes?.any { it.startsWith("image") } == true) "image/*" else "*/*" }
         startActivityForResult(Intent.createChooser(i, "Image"), 1); return true
       }
     }
@@ -63,10 +64,18 @@ class MainActivity : Activity() {
 
   override fun onActivityResult(r: Int, c: Int, d: Intent?) {
     val u = d?.data
+    if (r == 2) {
+      if (c == RESULT_OK && u != null) { contentResolver.openOutputStream(u)?.use { it.write(pending.toByteArray()) }; web.post { web.evaluateJavascript("alert('Fichier enregistré')", null) } }
+      return
+    }
     cb?.onReceiveValue(if (c == RESULT_OK && u != null) arrayOf(u) else null); cb = null
   }
 
   inner class Js {
+    @JavascriptInterface fun saveFile(name: String, text: String) {
+      pending = text
+      runOnUiThread { startActivityForResult(Intent(Intent.ACTION_CREATE_DOCUMENT).apply { addCategory(Intent.CATEGORY_OPENABLE); type = "application/json"; putExtra(Intent.EXTRA_TITLE, name) }, 2) }
+    }
     @JavascriptInterface fun raw(a: Int, b: Int, c: Int) { port?.send(byteArrayOf(a.toByte(), b.toByte(), c.toByte()), 0, 3) }
     @JavascriptInterface fun cc(ch: Int, cc: Int, v: Int) {
       port?.send(byteArrayOf((0xB0 or (ch and 15)).toByte(), cc.toByte(), v.toByte()), 0, 3)
