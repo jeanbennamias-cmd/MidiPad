@@ -44,6 +44,7 @@ class MainActivity : Activity() {
   private var advOn = false
   private var wantBle = false
   private var bleMtu = 23
+  private var origName: String? = null
   private var busy = false
   private val q = ConcurrentLinkedQueue<ByteArray>()
 
@@ -71,13 +72,14 @@ class MainActivity : Activity() {
       var i = offset; val end = offset + count
       while (i < end) {
         val st = data[i].toInt() and 0xFF
-        if (st >= 0xF8) { if (st <= 0xFC && st != 0xF9) js("onClk($st)"); i++; continue }
+        if (st >= 0xF8) { if (st <= 0xFC && st != 0xF9) js("onClk($st,${(if (timestamp != 0L) timestamp else System.nanoTime()) / 1000})"); i++; continue }
         if (inSx) {
           if (st == 0xF7) { sx.write(st); inSx = false; sysex(sx.toByteArray().map { it.toInt() and 0xFF }); sx.reset(); i++; continue }
           if (st < 0x80) { sx.write(st); i++; continue }
           inSx = false; sx.reset()
         }
         if (st == 0xF0) { inSx = true; sx.reset(); sx.write(st); i++; continue }
+        if (st == 0xF2 && i + 2 < end) { val sp = (data[i + 1].toInt() and 0x7F) or ((data[i + 2].toInt() and 0x7F) shl 7); js("onSpp($sp)"); i += 3; continue }
         val n = when (st and 0xF0) { 0x80, 0x90, 0xA0, 0xB0, 0xE0 -> 3; 0xC0, 0xD0 -> 2; else -> 1 }
         if (st >= 0x80 && n == 3 && i + 2 < end && (st and 0xF0) != 0xA0 && (st and 0xF0) != 0xE0) {
           val a = data[i + 1].toInt() and 0x7F; val b = data[i + 2].toInt() and 0x7F
@@ -182,6 +184,7 @@ class MainActivity : Activity() {
       c.addDescriptor(BluetoothGattDescriptor(CCCD, BluetoothGattDescriptor.PERMISSION_READ or BluetoothGattDescriptor.PERMISSION_WRITE))
       svc.addCharacteristic(c); chr = c; gatt!!.addService(svc)
     }
+    try { if (origName == null) origName = ad.name; ad.name = "MIDI Pad" } catch (_: Exception) {}
     startAdv()
   }
 
@@ -189,6 +192,8 @@ class MainActivity : Activity() {
     wantBle = false
     try { (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter?.bluetoothLeAdvertiser?.stopAdvertising(advCb) } catch (_: Exception) {}
     advOn = false
+    try { origName?.let { (getSystemService(BLUETOOTH_SERVICE) as BluetoothManager).adapter?.name = it } } catch (_: Exception) {}
+    origName = null
     try { gatt?.close() } catch (_: Exception) {}
     gatt = null; bleDev = null; notif = false; busy = false; q.clear()
   }
@@ -262,7 +267,7 @@ class MainActivity : Activity() {
     @JavascriptInterface fun cc(ch: Int, cc: Int, v: Int) { out(byteArrayOf((0xB0 or (ch and 15)).toByte(), cc.toByte(), v.toByte())) }
     @JavascriptInterface fun ok(): Boolean { if (port == null) h.post { connect() }; return port != null || bleDev != null }
     @JavascriptInterface fun ble(on: Boolean) { runOnUiThread { if (on) startBle() else stopBle() } }
-    @JavascriptInterface fun bt(): Int = if (bleDev != null) 2 else if (advOn) 1 else 0
+    @JavascriptInterface fun bt(): Int = if (bleDev != null) (if (notif) 3 else 2) else if (advOn) 1 else 0
     @JavascriptInterface fun fs() { runOnUiThread { imm = !imm; applyImm() } }
   }
 }
